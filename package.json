@@ -1,0 +1,18 @@
+{
+  "name": "itmo-todo-final",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test contract.test.js",
+    "verify:db": "node --env-file-if-exists=.env verify-db.js",
+    "moodle:send": "node --env-file-if-exists=.env send-access.js"
+  },
+  "dependencies": {
+    "express": "4.22.3"
+  }
+}

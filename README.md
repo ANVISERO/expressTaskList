@@ -6,7 +6,7 @@ Express обслуживает статическую страницу и JSON A
 
 ### Выбор площадки
 
-Для размещения выбраны Supabase Free для PostgreSQL и Render Free для контейнера Express. Лимит базы покрывает учебный объём, а через пулер преподаватель сможет подключиться к той же таблице по IPv4. Render выдаёт HTTPS-адрес. После простоя первый запрос может ждать запуска контейнера. Перед проверкой следует убедиться, что проект Supabase активен. [Документация Render](https://render.com/docs/free)
+Для размещения выбран собственный VPS с PostgreSQL 16 в отдельном Docker-проекте `todo-336587`. У приложения есть собственные сеть, том и порты. Express слушает локальный порт `33657`, а проверяющий подключается к PostgreSQL по TLS на порту `33658`. Cloudflare Quick Tunnel выдаёт временный HTTPS-адрес, который может измениться при перезапуске туннеля. [Документация Cloudflare](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
 | Вариант, проверка 03.12.2026 | Оплата и хранение | Подключение и результат проверки |
 |---|---|---|
@@ -27,7 +27,7 @@ Express обслуживает статическую страницу и JSON A
 
 ### Запуск и проверка
 
-Локальная проверка прошла на Node.js 22.12.0, Express 4.22.3 и PostgreSQL 15.13. Для запуска требуется Node.js 22.12 или новее и клиент `psql` версии 15 или новее. Используйте отдельную учебную базу. В Supabase откройте **Connect → Session pooler** и возьмите строку подключения владельца для `ADMIN_URL`. Скрипт `roles.sql` запускается один раз в терминале и запрашивает два разных пароля. Точную версию сервера вернёт `SHOW server_version`.
+Локальная проверка прошла на Node.js 22.12.0, Express 4.22.3 и PostgreSQL 15.13. Для локального запуска требуются Node.js 22.12+ и `psql` 15+. Используйте отдельную учебную базу. Скрипт `roles.sql` запросит два разных пароля при интерактивном запуске.
 
 ```sh
 npm ci
@@ -39,15 +39,24 @@ psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -f roles.sql
 psql "$ADMIN_URL" -Atc 'SHOW server_version'
 openssl rand -hex 32  # значение API_TOKEN
 npm test
+npm start
 ```
 
-В `.env` задайте `DATABASE_URL` для роли `todo_app` и `REVIEW_DATABASE_URL` для `todo_review`. При подключении через Supabase Session pooler имя пользователя состоит из имени роли и идентификатора проекта через точку. Пароли в строках подключения кодируйте для URL. Для локального PostgreSQL без TLS используйте `sslmode=disable`.
+Для локального запуска задайте в `.env` переменные `DATABASE_URL` для `todo_app` и `REVIEW_DATABASE_URL` для `todo_review`. Пароли в строках подключения кодируйте для URL. Для локального PostgreSQL без TLS используйте `sslmode=disable`.
+
+На VPS скопируйте `.env.example` в `.env` с правами `0600`. Задайте `API_TOKEN`, `TODO_ADMIN_PASSWORD`, `TODO_APP_PASSWORD`, `TODO_REVIEW_PASSWORD` четырьмя разными значениями из `openssl rand -hex 32`. Создайте TLS-сертификаты базы и запустите Compose, который инициализирует новую базу и роли. Тома и сертификаты сохраняйте между обновлениями.
+
+```sh
+sh deploy/create-db-cert.sh PUBLIC_IPV4
+docker compose --profile https up -d --build --wait
+docker compose logs tunnel --tail 40
+```
+
+Скачайте только `.tls/db-ca.crt` на компьютер проверяющего. Укажите его абсолютный путь в `sslrootcert`, а публичный адрес VPS в `PUBLIC_IPV4`.
 
 ```text
-postgresql://ROLE.PROJECT_REF:PASSWORD@POOLER_HOST:5432/postgres?sslmode=require
+postgresql://todo_review:PASSWORD@PUBLIC_IPV4:33658/todo_336587?sslmode=verify-full&sslrootcert=/path/to/db-ca.crt
 ```
-
-Локально запустите `npm start`. Для публикации создайте на Render **Web Service**, подключите репозиторий с исходниками и выберите **Docker** и **Free**. В настройках сервиса задайте `DATABASE_URL`, `API_TOKEN`, `MOODLE_LOGIN` и `MOODLE_FULL_NAME`. Сервис использует `PORT` от Render и обращается к Supabase под ролью приложения. [Развёртывание в Render](https://render.com/docs/your-first-deploy)
 
 Откройте полученный HTTPS-адрес, войдите с токеном и добавьте в список `manual` дело «Итоговая работа 24.10.2026: 336587». Запишите адрес в `PUBLIC_URL` в локальном `.env`. Проверка `verify:db` создаёт отдельный список и сверяет изменения через HTTP и независимое SQL-подключение. После перезапуска сервиса проверьте, что дело осталось в `manual`.
 
@@ -59,4 +68,4 @@ npm run moodle:send
 
 ### Сообщение в форум
 
-Тема **336587 - Иванов Андрей**. В первом сообщении укажите HTTPS-адрес приложения, PostgreSQL на Supabase и размещение Express на Render. Приложите ZIP и README или укажите ссылку на точный коммит и README. После подтверждения отправки REST API сообщите в теме, что токен API и данные роли `todo_review` переданы преподавателю лично.
+Тема **336587 - Иванов Андрей**. В первом сообщении укажите HTTPS-адрес, PostgreSQL и размещение Express на VPS. Приложите ZIP и README или укажите ссылку на точный коммит и README. После подтверждения REST API сообщите в теме, что токен API и данные роли `todo_review` переданы преподавателю лично.

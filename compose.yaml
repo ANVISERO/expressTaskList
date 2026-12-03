@@ -1,0 +1,74 @@
+name: todo-336587
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://todo_app:${TODO_APP_PASSWORD:?set TODO_APP_PASSWORD}@db:5432/todo_336587?sslmode=require
+      MOODLE_LOGIN: ${MOODLE_LOGIN:?set MOODLE_LOGIN}
+      MOODLE_FULL_NAME: ${MOODLE_FULL_NAME:?set MOODLE_FULL_NAME}
+      API_TOKEN: ${API_TOKEN:?set API_TOKEN}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [web, data]
+    ports:
+      - '127.0.0.1:33657:3000'
+
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: todo_336587
+      POSTGRES_USER: todo_admin
+      POSTGRES_PASSWORD: ${TODO_ADMIN_PASSWORD:?set TODO_ADMIN_PASSWORD}
+      TODO_APP_PASSWORD: ${TODO_APP_PASSWORD:?set TODO_APP_PASSWORD}
+      TODO_REVIEW_PASSWORD: ${TODO_REVIEW_PASSWORD:?set TODO_REVIEW_PASSWORD}
+    entrypoint: [/bin/sh, /etc/todo/postgres-entrypoint.sh]
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/run/todo-tls/db.crt
+      - -c
+      - ssl_key_file=/run/todo-tls/db.key
+      - -c
+      - hba_file=/etc/todo/pg_hba.conf
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$TODO_APP_PASSWORD" PGSSLMODE=require
+          psql -X -w -h 127.0.0.1 -U todo_app -d todo_336587
+          -qAtc 'SELECT 1 FROM todo.tasks LIMIT 0' >/dev/null
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    ports:
+      - '0.0.0.0:33658:5432'
+    networks: [data]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./roles.sql:/docker-entrypoint-initdb.d/20-roles.sql:ro
+      - ./deploy/pg_hba.conf:/etc/todo/pg_hba.conf:ro
+      - ./deploy/postgres-entrypoint.sh:/etc/todo/postgres-entrypoint.sh:ro
+      - ./.tls/db.crt:/etc/todo/db.crt:ro
+      - ./.tls/db.key:/etc/todo/db.key:ro
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: [https]
+    command: [tunnel, --no-autoupdate, --protocol, http2, --url, 'http://app:3000']
+    depends_on: [app]
+    networks: [web]
+
+networks:
+  web:
+  data:
+
+volumes:
+  postgres-data:

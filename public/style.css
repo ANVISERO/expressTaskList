@@ -1,0 +1,9 @@
+:root{font:17px/1.5 system-ui;color:#172d32;background:#f3f5f2}
+main{max-width:48rem;margin:6vh auto;padding:clamp(1rem,4vw,3rem);background:white;border-top:4px solid #33766c}
+form,li{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap;margin:1rem 0}
+label{display:grid;gap:.25rem;flex:1}
+input,button{font:inherit;padding:.45rem .7rem;border:1px solid #98ada8;border-radius:.3rem}
+button{color:white;background:#295f56;cursor:pointer}
+ul{padding:0}li{align-items:center;border-bottom:1px solid #dae2dd;padding:.6rem 0}
+li input[type=text]{min-width:8rem;flex:1}li input:checked + input{text-decoration:line-through}
+[hidden]{display:none!important}
