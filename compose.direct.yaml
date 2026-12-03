@@ -1,0 +1,17 @@
+services:
+  gateway:
+    image: haproxy:3.2-alpine
+    restart: unless-stopped
+    ports:
+      - '0.0.0.0:33659:33659'
+    volumes:
+      - ./deploy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      web:
+      shared-proxy:
+        aliases: [todo-336587-gateway]
+
+networks:
+  shared-proxy:
+    external: true
+    name: ${TODO_CADDY_NETWORK:-moodle-todo-postgres_web}

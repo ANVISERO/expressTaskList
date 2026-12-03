@@ -6,7 +6,7 @@ Express обслуживает статическую страницу и JSON A
 
 ### Выбор площадки
 
-Для размещения выбран собственный VPS с PostgreSQL 16 в отдельном Docker-проекте `todo-336587`. У приложения есть собственные сеть, том и порты. Express слушает локальный порт `33657`, а проверяющий подключается к PostgreSQL по TLS на порту `33658`. Cloudflare Quick Tunnel выдаёт временный HTTPS-адрес, который может измениться при перезапуске туннеля. [Документация Cloudflare](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+Для размещения выбран собственный VPS с PostgreSQL 16 в отдельном Docker-проекте `todo-336587`. У приложения есть собственные сеть, том и порты. Express слушает локальный порт `33657`, а проверяющий подключается к PostgreSQL по TLS на порту `33658`. Публичный порт `33659` передаёт TLS в Caddy, который использует сертификат для IP сервера и направляет запросы в Express. [Приложение на VPS](https://208.123.185.179:33659/)
 
 | Вариант, проверка 03.12.2026 | Оплата и хранение | Подключение и результат проверки |
 |---|---|---|
@@ -48,9 +48,11 @@ npm start
 
 ```sh
 sh deploy/create-db-cert.sh PUBLIC_IPV4
-docker compose --profile https up -d --build --wait
-docker compose logs tunnel --tail 40
+docker compose up -d --build --wait
+docker compose -f compose.yaml -f compose.direct.yaml up -d gateway
 ```
+
+Добавьте отдельный сайт из `deploy/direct.Caddyfile` в Caddy, у которого уже настроен доверенный сертификат на IP VPS. Проверьте конфигурацию командой `caddy validate` и примените её через `caddy reload`. Имя контейнера Caddy указано в `deploy/haproxy.cfg`.
 
 Скачайте только `.tls/db-ca.crt` на компьютер проверяющего. Укажите его абсолютный путь в `sslrootcert`, а публичный адрес VPS в `PUBLIC_IPV4`.
 

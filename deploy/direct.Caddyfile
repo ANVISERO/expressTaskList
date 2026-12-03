@@ -1,0 +1,5 @@
+# todo-336587: dedicated HTTPS port
+https://208.123.185.179:33659 {
+	header -Alt-Svc
+	reverse_proxy todo-336587-gateway:8080
+}
