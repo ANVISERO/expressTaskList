@@ -9,8 +9,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "test": "node --test contract.test.js",
-    "verify:db": "node --env-file-if-exists=.env verify-db.js",
-    "moodle:send": "node --env-file-if-exists=.env send-access.js"
+    "verify:db": "node --env-file-if-exists=.env verify-db.js"
   },
   "dependencies": {
     "express": "4.22.3"

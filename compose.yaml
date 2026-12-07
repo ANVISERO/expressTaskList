@@ -67,14 +67,6 @@ services:
       - ./.tls/db.crt:/etc/todo/db.crt:ro
       - ./.tls/db.key:/etc/todo/db.key:ro
 
-  tunnel:
-    image: cloudflare/cloudflared:latest
-    restart: unless-stopped
-    profiles: [https]
-    command: [tunnel, --no-autoupdate, --protocol, http2, --url, 'http://app:3000']
-    depends_on: [app]
-    networks: [web]
-
 networks:
   web:
   data:
